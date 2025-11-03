@@ -1,0 +1,13 @@
+{
+    "accuracy": 0.7335,
+    "roc_auc": 0.7753,
+    "best_params": {
+        "xgb__colsample_bytree": 0.8,
+        "xgb__gamma": 0.3,
+        "xgb__learning_rate": 0.05,
+        "xgb__max_depth": 10,
+        "xgb__min_child_weight": 1,
+        "xgb__n_estimators": 600,
+        "xgb__subsample": 0.8
+    }
+}

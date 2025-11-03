@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ad Click Prediction</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #f9fafb;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+    }
+
+    form {
+      width: 100%;
+      max-width: 400px;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 16px;
+      background-color: #007bff;
+      border: none;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    #result {
+      margin-top: 20px;
+      padding: 12px;
+      border-radius: 4px;
+      display: none;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .clicked {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .not-clicked {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    #latest-records {
+      width: 100%;
+      max-width: 600px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    #latest-records h3 {
+      margin-top: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+
+    th {
+      background-color: #f2f2f2;
+    }
+  </style>
+</head>
+<body>
+  <form id="predictForm">
+    <h2>Ad Click Prediction</h2>
+
+    <label>Age</label>
+    <input type="number" id="age" value="29" />
+
+    <label>Gender</label>
+    <select id="gender">
+      <option>Male</option>
+      <option>Female</option>
+      <option>Non-Binary</option>
+    </select>
+
+    <label>Device Type</label>
+    <select id="device_type">
+      <option>Mobile</option>
+      <option>Desktop</option>
+      <option>Tablet</option>
+    </select>
+
+    <label>Ad Position</label>
+    <select id="ad_position">
+      <option>Top</option>
+      <option>Side</option>
+      <option>Bottom</option>
+    </select>
+
+    <label>Browsing History</label>
+    <select id="browsing_history">
+      <option>Shopping</option>
+      <option>Education</option>
+      <option>Entertainment</option>
+      <option>News</option>
+      <option>Social Media</option>
+    </select>
+
+    <label>Time of Day</label>
+    <select id="time_of_day">
+      <option>Morning</option>
+      <option>Afternoon</option>
+      <option>Evening</option>
+      <option>Night</option>
+    </select>
+
+    <button type="submit">Predict</button>
+    <div id="result"></div>
+  </form>
+
+  <div id="latest-records">
+    <h3>Latest 5 Predictions</h3>
+    <table id="recordsTable">
+      <thead>
+        <tr>
+          <th>Age</th>
+          <th>Gender</th>
+          <th>Device</th>
+          <th>Position</th>
+          <th>Browsing</th>
+          <th>Time</th>
+          <th>Prediction</th>
+        </tr>
+      </thead>
+      <tbody id="recordsBody">
+        <tr><td colspan="7">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const form = document.getElementById("predictForm");
+    const resultDiv = document.getElementById("result");
+    const recordsBody = document.getElementById("recordsBody");
+
+    // Fetch latest records on page load
+    async function loadLatestRecords() {
+      try {
+        const res = await fetch("/latest");
+        if (!res.ok) throw new Error("Failed to fetch latest records");
+        const data = await res.json();
+
+        recordsBody.innerHTML = "";
+        if (data.length === 0) {
+          recordsBody.innerHTML = "<tr><td colspan='7'>No records found</td></tr>";
+          return;
+        }
+
+        data.slice(0, 5).forEach(record => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${record.age}</td>
+            <td>${record.gender}</td>
+            <td>${record.device_type}</td>
+            <td>${record.ad_position}</td>
+            <td>${record.browsing_history}</td>
+            <td>${record.time_of_day}</td>
+            <td>${(record.prediction * 100).toFixed(2)}%</td>
+          `;
+          recordsBody.appendChild(row);
+        });
+      } catch (err) {
+        recordsBody.innerHTML = `<tr><td colspan="7" style="color:red;">${err}</td></tr>`;
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const data = {
+        user_features: {
+          age: parseFloat(document.getElementById("age").value),
+          gender: document.getElementById("gender").value,
+          device_type: document.getElementById("device_type").value,
+          ad_position: document.getElementById("ad_position").value,
+          browsing_history: document.getElementById("browsing_history").value,
+          time_of_day: document.getElementById("time_of_day").value
+        }
+      };
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+        const probability = result.prediction;
+
+        const label = probability >= 0.5 ? "🟢 Clicked" : "🔴 Not Clicked";
+        resultDiv.style.display = "block";
+        resultDiv.className = probability >= 0.5 ? "clicked" : "not-clicked";
+        resultDiv.innerHTML = `<strong>${label}</strong><br><small>(Probability: ${probability.toFixed(4)})</small>`;
+
+        // Reload latest records after prediction
+        loadLatestRecords();
+
+      } catch (error) {
+        resultDiv.style.display = "block";
+        resultDiv.className = "not-clicked";
+        resultDiv.innerHTML = `<span style="color:red;">Error: ${error}</span>`;
+      }
+    });
+
+    loadLatestRecords();
+  </script>
+</body>
+</html>
